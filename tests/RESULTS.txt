@@ -1,0 +1,3 @@
+PASS: 전체 JS 문법, 먹이 3단계 저장, 청소, 먹이 취소, 빈 기록 삭제, 기존 feed:true 형식 호환, 날짜순 정렬, 날짜 변환 및 잘못된 JSON 처리. DOM/UI/실제 WebView/기기 테스트가 아닌 저장 로직 단위 검증.
+브라우저 UI 자동화: 환경의 ERR_BLOCKED_BY_ADMINISTRATOR로 실행 실패(HTTPS 가상 출처 및 file URL). 성공으로 간주하지 않음. tests/test_browser.py는 검증 스크립트 초안이며 실제 UI 실행 전 셀렉터 및 동작 점검 필요.
+Android SDK, Gradle 부재: 컴파일/서명/AAB 생성 미실행.
