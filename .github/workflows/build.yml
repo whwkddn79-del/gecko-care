@@ -33,14 +33,29 @@ jobs:
           gradle-version: '8.13'
 
       - name: Decode keystore
-        if: secrets.KEYSTORE_B64 != ''
-        run: echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > "$GITHUB_WORKSPACE/upload-keystore.p12"
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::warning::KEYSTORE_B64 is empty - release AAB will be unsigned"
+            exit 0
+          fi
+          KS="$GITHUB_WORKSPACE/upload-keystore.p12"
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$KS"
+          echo "keystore decoded: $(wc -c < "$KS") bytes"
+          ALIAS=$(keytool -list -keystore "$KS" -storepass:env KEYSTORE_PASS 2>/dev/null \
+            | awk -F, '/PrivateKeyEntry/ {print $1; exit}')
+          [ -n "$ALIAS" ] || ALIAS=upload
+          echo "signing alias: $ALIAS"
+          {
+            echo "SIGNING_STORE_FILE=$KS"
+            echo "SIGNING_KEY_ALIAS=$ALIAS"
+          } >> "$GITHUB_ENV"
 
       - name: Build debug APK and signed release AAB
         env:
-          SIGNING_STORE_FILE: ${{ secrets.KEYSTORE_B64 != '' && format('{0}/upload-keystore.p12', github.workspace) || '' }}
           SIGNING_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASS }}
-          SIGNING_KEY_ALIAS: upload
           SIGNING_KEY_PASSWORD: ${{ secrets.KEYSTORE_PASS }}
         run: gradle --no-daemon --stacktrace assembleDebug bundleRelease
 
@@ -55,3 +70,8 @@ jobs:
             app/build/outputs/apk/**/*.apk
             app/build/outputs/bundle/**/*.aab
           if-no-files-found: error
+
+      - name: Verify release AAB signature
+        run: |
+          AAB=$(ls app/build/outputs/bundle/release/*.aab)
+          python3 -c "import sys,zipfile; s=[n for n in zipfile.ZipFile(sys.argv[1]).namelist() if n.upper().endswith(('.RSA','.DSA','.EC','.SF'))]; print('signature files:', s); sys.exit(0 if s else 'ERROR: app-release.aab is not signed')" "$AAB"
