@@ -673,22 +673,27 @@
     function getDayData(key) {
       try {
         const raw = localStorage.getItem(PREFIX + key);
-        if (!raw) return { amt: null, clean: false };
+        if (!raw) return { feed: false, amt: null, clean: false };
         const parsed = JSON.parse(raw);
-        const amt = parsed.amt || (parsed.feed ? 'all' : null);
-        return { amt, clean: !!parsed.clean };
+        const amt = parsed.amt || null;
+        const feed = parsed.feed !== undefined ? (!!parsed.feed || !!amt) : !!amt;
+        return { feed, amt, clean: !!parsed.clean };
       } catch {
-        return { amt: null, clean: false };
+        return { feed: false, amt: null, clean: false };
       }
     }
 
     function setDayData(key, data) {
-      if (!data.amt && !data.clean) {
+      const feed = !!(data.feed || data.amt);
+      const amt = feed ? (data.amt || null) : null;
+      const clean = !!data.clean;
+      if (!feed && !clean) {
         localStorage.removeItem(PREFIX + key);
       } else {
         localStorage.setItem(PREFIX + key, JSON.stringify({
-          amt: data.amt || null,
-          clean: !!data.clean
+          feed,
+          amt,
+          clean
         }));
       }
     }
@@ -758,18 +763,18 @@
       targetPill.classList.toggle('is-other', !isToday);
 
       const cur = getDayData(selectedKey);
-      feedBtn.classList.toggle('active', !!cur.amt);
-      feedStateEl.textContent = cur.amt ? `${AMT_LABEL[cur.amt]} ✓` : '체크하기';
+      feedBtn.classList.toggle('active', cur.feed);
+      feedStateEl.textContent = cur.feed ? (cur.amt ? `${AMT_LABEL[cur.amt]} ✓` : '완료 ✓') : '체크하기';
 
       cleanBtn.classList.toggle('active', cur.clean);
       cleanStateEl.textContent = cur.clean ? '완료 ✓' : '체크하기';
 
       const records = getAllRecords();
-      const latestFeed = records.find(r => r.amt);
+      const latestFeed = records.find(r => r.feed);
       const latestClean = records.find(r => r.clean);
 
       lastFeedEl.textContent = latestFeed
-        ? `${formatRelative(latestFeed.dateKey, todayKey)} · ${AMT_LABEL[latestFeed.amt]}`
+        ? (latestFeed.amt ? `${formatRelative(latestFeed.dateKey, todayKey)} · ${AMT_LABEL[latestFeed.amt]}` : formatRelative(latestFeed.dateKey, todayKey))
         : '아직 기록 없음';
       lastCleanEl.textContent = latestClean ? formatRelative(latestClean.dateKey, todayKey) : '아직 기록 없음';
     }
@@ -798,7 +803,7 @@
         const key = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
         const dow = new Date(viewYear, viewMonth, day).getDay();
         const data = getDayData(key);
-        if (data.amt) feedCount++;
+        if (data.feed) feedCount++;
         if (data.amt === 'none') noneCount++;
         if (data.clean) cleanCount++;
 
@@ -817,7 +822,7 @@
 
         const dots = document.createElement('div');
         dots.className = 'dots';
-        if (data.amt) {
+        if (data.feed) {
           const df = document.createElement('span');
           df.className = 'cal-icon feed' + (data.amt === 'some' ? ' some' : data.amt === 'none' ? ' none' : '');
           df.innerHTML = FEED_ICON_SVG;
@@ -850,7 +855,7 @@
     ];
 
     function renderFeedLogs() {
-      const records = getAllRecords().filter(r => r.amt || r.clean);
+      const records = getAllRecords().filter(r => r.feed || r.clean);
       feedLogListEl.innerHTML = '';
 
       if (records.length === 0) {
@@ -873,7 +878,7 @@
 
         const tags = document.createElement('span');
         tags.className = 'log-tags';
-        if (rec.amt) {
+        if (rec.feed) {
           const tf = document.createElement('span');
           tf.className = 'log-tag feed';
           tf.textContent = '밥';
@@ -891,7 +896,7 @@
         const rightWrap = document.createElement('div');
         rightWrap.className = 'amt-pills';
 
-        if (rec.amt) {
+        if (rec.feed) {
           AMT_OPTS.forEach(opt => {
             const btn = document.createElement('button');
             btn.type = 'button';
@@ -900,7 +905,8 @@
             btn.textContent = opt.label;
             btn.addEventListener('click', () => {
               const cur = getDayData(rec.dateKey);
-              cur.amt = opt.key;
+              cur.feed = true;
+              cur.amt = cur.amt === opt.key ? null : opt.key;
               setDayData(rec.dateKey, cur);
               render();
             });
@@ -913,7 +919,7 @@
         delBtn.className = 'log-del-btn';
         delBtn.textContent = '삭제';
         delBtn.addEventListener('click', () => {
-          setDayData(rec.dateKey, { amt: null, clean: false });
+          setDayData(rec.dateKey, { feed: false, amt: null, clean: false });
           render();
         });
         rightWrap.appendChild(delBtn);
@@ -932,7 +938,13 @@
 
     feedBtn.addEventListener('click', () => {
       const cur = getDayData(selectedKey);
-      cur.amt = cur.amt ? null : 'all';
+      if (cur.feed) {
+        cur.feed = false;
+        cur.amt = null;
+      } else {
+        cur.feed = true;
+        cur.amt = null;
+      }
       setDayData(selectedKey, cur);
       render();
     });
