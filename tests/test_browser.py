@@ -10,7 +10,7 @@ with sync_playwright() as p:
     page.goto(url)
     assert page.locator('#lastFeed').inner_text() == '아직 기록 없음'
     page.locator('#feedBtn').click()
-    assert '다 먹음' in page.locator('#feedState').inner_text()
+    assert '완료' in page.locator('#feedState').inner_text()
     page.locator('.amt-pill[data-amt=some]').click()
     assert '조금' in page.locator('#feedState').inner_text()
     assert page.locator('.day-cell.today .cal-icon.feed.some').count() == 1
@@ -28,7 +28,7 @@ with sync_playwright() as p:
     page.evaluate("localStorage.setItem('gecko_2026-01-02', JSON.stringify({feed:true,clean:true}))")
     page.reload()
     assert page.locator('.feed-log-row').count() == 1
-    assert page.locator('.amt-pill.on').inner_text() == '다 먹음'
+    assert page.locator('.amt-pill.on').count() == 0
     page.locator('#feedLogHead').click()
     assert page.locator('#feedLogList').is_hidden()
     page.locator('#feedLogHead').click()

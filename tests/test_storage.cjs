@@ -14,7 +14,7 @@ assert.equal(getDayData(day).amt,null);
 for (const amt of ['all','some','none']) {setDayData(day,{amt,clean:true});assert.equal(getDayData(day).amt,amt);assert.equal(getDayData(day).clean,true);}
 setDayData(day,{amt:null,clean:true});assert.equal(getDayData(day).amt,null);assert.equal(getDayData(day).clean,true);
 setDayData(day,{amt:null,clean:false});assert.equal(localStorage.getItem(PREFIX+day),null);
-localStorage.setItem(PREFIX+'2026-12-09',JSON.stringify({feed:true,clean:true}));assert.equal(getDayData('2026-12-09').amt,'all');
+localStorage.setItem(PREFIX+'2026-12-09',JSON.stringify({feed:true,clean:true}));assert.equal(getDayData('2026-12-09').feed,true);assert.equal(getDayData('2026-12-09').amt,null);assert.equal(getDayData('2026-12-09').clean,true);
 localStorage.setItem(PREFIX+'2026-12-08',JSON.stringify({clean:true}));assert.equal(getDayData('2026-12-08').clean,true);
 setDayData(day,{amt:'some',clean:false});assert.equal(getAllRecords().map(r=>r.dateKey).join(','),'2026-12-11,2026-12-09,2026-12-08');
 assert.equal(formatRelative('2026-12-09',day),'2일 전 (12/9)');
